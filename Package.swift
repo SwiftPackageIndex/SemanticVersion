@@ -16,6 +16,12 @@
 
 import PackageDescription
 
+#if canImport(Foundation)
+let resources: [Resource] = [.process("Documentation.docc")]
+#else
+let resources: [Resource] = []
+#endif
+
 let package = Package(
     name: "SemanticVersion",
     platforms: [
@@ -37,9 +43,3 @@ let package = Package(
         .testTarget(name: "SemanticVersionTests", dependencies: ["SemanticVersion"]),
     ]
 )
-
-#if canImport(Foundation)
-let resources: [Resource] = [.process("Documentation.docc")]
-#else
-let resources: [Resource] = []
-#endif
