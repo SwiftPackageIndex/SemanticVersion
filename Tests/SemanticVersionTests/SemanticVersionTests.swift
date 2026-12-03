@@ -178,4 +178,18 @@ final class SemanticVersionTests: XCTestCase {
         XCTAssertTrue(SemanticVersion(0, 1, 1).isPatchRelease)
         XCTAssertFalse(SemanticVersion(0, 0, 0).isPatchRelease)
     }
+
+    func test_Comparable_oversizedNumericPreReleaseIdentifiers() throws {
+        // Numeric identifiers that do not fit in an Int must still be compared numerically (semver 11.4.1).
+        let a = try XCTUnwrap(SemanticVersion("1.0.0-alpha.99999999999999999999"))
+        let b = try XCTUnwrap(SemanticVersion("1.0.0-alpha.100000000000000000000"))
+        XCTAssertTrue(a < b)
+        XCTAssertFalse(b < a)
+        // ... and still sort below alphanumeric identifiers and above smaller numeric ones (11.4.3).
+        let letters = try XCTUnwrap(SemanticVersion("1.0.0-alpha.-"))
+        let small = try XCTUnwrap(SemanticVersion("1.0.0-alpha.1"))
+        XCTAssertTrue(small < a)
+        XCTAssertTrue(a < letters)
+        XCTAssertFalse(letters < a)
+    }
 }

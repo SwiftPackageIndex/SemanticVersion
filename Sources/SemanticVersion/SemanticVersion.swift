@@ -94,6 +94,10 @@ extension SemanticVersion.PreReleaseIdentifier {
     }
 }
 
+private extension String {
+    var isAllDigits: Bool { !isEmpty && utf8.allSatisfy { $0 >= 0x30 && $0 <= 0x39 } }
+}
+
 extension SemanticVersion.PreReleaseIdentifier: Comparable {
     public static func < (lhs: Self, rhs: Self) -> Bool {
         // These rules are laid out in section 11.4 of the semver spec
@@ -101,14 +105,25 @@ extension SemanticVersion.PreReleaseIdentifier: Comparable {
         switch (lhs, rhs) {
         case (.numeric, .alphanumeric):
             // 11.4.3 - Numeric identifiers always have lower precedence than non-numeric identifiers
+            // (an all-digit `.alphanumeric` is a numeric identifier too large for `Int`, hence larger)
             return true
         case (.alphanumeric, .numeric):
-            // 11.4.3 - Numeric identifiers always have lower precedence than non-numeric identifiers
             return false
         case (.numeric(let lhInt), .numeric(let rhInt)):
             // 11.4.1 - Identifiers consisting of only digits are compared numerically
             return lhInt < rhInt
         case (.alphanumeric(let lhString), .alphanumeric(let rhString)):
+            // Numeric identifiers too large for `Int` are still compared numerically (11.4.1)
+            // and have lower precedence than non-numeric identifiers (11.4.3).
+            switch (lhString.isAllDigits, rhString.isAllDigits) {
+            case (true, true):
+                // No leading zeros are allowed, so a longer digit string is a larger number.
+                if lhString.utf8.count != rhString.utf8.count { return lhString.utf8.count < rhString.utf8.count }
+                return lhString < rhString
+            case (true, false): return true
+            case (false, true): return false
+            case (false, false): break
+            }
             // 11.4.2 - Identifiers with letters or hyphens are compared lexically in ASCII sort order
             return lhString < rhString
         }
